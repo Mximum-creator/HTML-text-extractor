@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Advanced UI Text Extractor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7fa;
+      padding: 30px;
+    }
+    textarea {
+      width: 100%;
+      height: 180px;
+      padding: 10px;
+      margin-bottom: 15px;
+    }
+    select, button {
+      padding: 10px;
+      margin-right: 10px;
+      margin-bottom: 15px;
+    }
+    .output {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      line-height: 1.8;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .item {
+      border-bottom: 1px solid #eee;
+      padding: 6px 0;
+    }
+  </style>
+</head>
+<body>
+
+<h2>UI Text Extractor (Filter by Tag)</h2>
+
+<textarea id="input" placeholder="Paste your HTML here..."></textarea>
+
+<br>
+
+<select id="filter">
+  <option value="all">All Text</option>
+  <option value="placeholder">Placeholders Only</option>
+  <option value="h1">H1 Only</option>
+  <option value="h2">H2 Only</option>
+  <option value="h3">H3 Only</option>
+  <option value="p">Paragraphs</option>
+  <option value="label">Labels</option>
+  <option value="button">Buttons</option>
+  <option value="option">Dropdown Options</option>
+</select>
+
+<button onclick="extract()">Extract</button>
+
+<div class="output" id="output"></div>
+
+<script>
+function extract() {
+  const input = document.getElementById("input").value;
+  const filter = document.getElementById("filter").value;
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(input, "text/html");
+
+  let results = [];
+
+  // Placeholder only
+  if (filter === "placeholder") {
+    doc.querySelectorAll("[placeholder]").forEach(el => {
+      let t = el.getAttribute("placeholder");
+      if (t) results.push(t.trim());
+    });
+  }
+
+  // Specific tags
+  else if (["h1","h2","h3","p","label","button","option"].includes(filter)) {
+    doc.querySelectorAll(filter).forEach(el => {
+      let t = el.textContent.trim();
+      if (t) results.push(t);
+    });
+  }
+
+  // All text
+  else {
+    const walker = document.createTreeWalker(
+      doc.body,
+      NodeFilter.SHOW_TEXT,
+      null,
+      false
+    );
+
+    let node;
+    while ((node = walker.nextNode())) {
+      let text = node.nodeValue.trim();
+      if (text.length > 2) results.push(text);
+    }
+
+    // include placeholders also
+    doc.querySelectorAll("[placeholder]").forEach(el => {
+      let t = el.getAttribute("placeholder");
+      if (t) results.push(t.trim());
+    });
+  }
+
+  // Clean duplicates
+  results = [...new Set(results)].filter(t =>
+    t &&
+    !t.includes("{") &&
+    !t.includes("function") &&
+    !t.includes("var ")
+  );
+
+  document.getElementById("output").innerHTML =
+    results.map(t => `<div class="item">${t}</div>`).join("");
+}
+</script>
+
+</body>
+</html>
